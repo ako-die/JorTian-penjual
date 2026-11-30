@@ -36,6 +36,8 @@ button{border:0;border-radius:10px;padding:11px 15px;font-weight:bold;cursor:poi
 .receipt .rline{border-top:1px dashed #999;margin:9px 0}.receipt p{margin:5px 0;font-size:12px}
 .receipt .ritem{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin:5px 0}
 .receipt .rname{max-width:190px;overflow-wrap:anywhere}
+.receipt #rbuyer{font-weight:bold;font-size:15px;text-transform:uppercase}
+.receipt #rbuyer{font-weight:bold;font-size:15px;text-transform:uppercase}
 .receipt .grand{font-weight:bold;font-size:14px}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.item{grid-template-columns:minmax(0,1.3fr) .55fr .9fr 34px;gap:5px}.item input{font-size:12px;padding:10px 6px}.remove{padding:9px 5px}.wrap{margin-top:14px}.panel{padding:14px}}
 @media print{body{background:white}.no-print,header,.panel.form-panel{display:none!important}.wrap{margin:0;padding:0}.panel{box-shadow:none;padding:0}.receipt{border:1px dashed #555;margin:0 auto;max-width:360px}}
@@ -119,7 +121,7 @@ function getItems(){
 function updateReceipt(){
  const items=getItems(),total=items.reduce((s,x)=>s+x.subtotal,0),paidRaw=document.getElementById("paid").value,hasPaid=paidRaw!=="",paid=hasPaid?Math.max(0,Number(paidRaw)||0):null;
  document.getElementById("total").textContent=money(total);document.getElementById("paidView").textContent=hasPaid?money(paid):"—";document.getElementById("change").textContent=hasPaid?money(Math.max(0,paid-total)):"—";
- document.getElementById("rdate").textContent=document.getElementById("date").value||"-";document.getElementById("rbuyer").textContent=document.getElementById("buyer").value||"-";document.getElementById("rTotal").textContent=money(total);
+ document.getElementById("rdate").textContent=document.getElementById("date").value||"-";document.getElementById("rbuyer").textContent=(document.getElementById("buyer").value.trim()||"-").toUpperCase();document.getElementById("rTotal").textContent=money(total);
  const container=document.getElementById("receiptItems");container.innerHTML="";
  if(!items.length)container.innerHTML="<p>Belum ada item pembelian</p>";
  items.forEach(x=>{const p=document.createElement("p");p.textContent=x.category;container.appendChild(p);const div=document.createElement("div");div.className="ritem";div.innerHTML=`<span class="rname">${esc(x.name)} × ${x.qty} @ ${money(x.price)}</span><span>${money(x.subtotal)}</span>`;container.appendChild(div);});
@@ -135,7 +137,7 @@ function drawReceiptCanvas(){
  if(!items.length){alert("Masukkan minimal satu item pembelian.");return null;}
  const total=items.reduce((s,x)=>s+x.subtotal,0);
  const raw=document.getElementById("paid").value,hasPaid=raw!=="",paid=hasPaid?Math.max(0,Number(raw)||0):0;
- const buyer=document.getElementById("buyer").value.trim()||"-";
+ const buyer=(document.getElementById("buyer").value.trim()||"-").toUpperCase();
  const date=formatDate(document.getElementById("date").value);
  const W=900, pad=64, contentW=W-pad*2, lineH=38;
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
@@ -209,9 +211,7 @@ async function printBluetooth(){
  }
  if(!target)throw Error('Karakteristik tulis BLE tidak ditemukan');
  const total=getItems().reduce((a,x)=>a+x.subtotal,0);
- let text='JorTian Food\nSTRUK PEMBELIAN\nTanggal: '+document.getElementById('rdate').textContent+'\nPembeli: '+document.getElementById('rbuyer').textContent+'\n----------------\n'+getItems().map(x=>x.name+' x '+x.qty+' '+money(x.subtotal)).join('\n')+'
-----------------
-TOTAL '+money(total);
+ let text='JorTian Food\nSTRUK PEMBELIAN\nTanggal: '+document.getElementById('rdate').textContent+'\nPembeli: '+document.getElementById('rbuyer').textContent+'\n----------------\n'+getItems().map(x=>x.name+' x '+x.qty+' '+money(x.subtotal)).join('\n')+'\n----------------\nTOTAL '+money(total);
  const raw=document.getElementById('paid').value;if(raw!=='')text+='\nBayar '+money(raw)+'\nKembali '+money(Math.max(0,Number(raw)-total));
  text+='\n\n\n';const data=new Uint8Array([27,64,...new TextEncoder().encode(text)]);
  for(let i=0;i<data.length;i+=20){const part=data.slice(i,i+20);if(target.properties.writeWithoutResponse)await target.writeValueWithoutResponse(part);else await target.writeValueWithResponse(part);await new Promise(r=>setTimeout(r,40));}
