@@ -197,5 +197,28 @@ document.getElementById("jtStart")?.addEventListener("click",()=>{
   document.body.classList.remove("jt-waiting");
 });
 </script>
+<script>
+async function printBluetooth(){
+ if(!navigator.bluetooth){alert('Gunakan Chrome Android melalui HTTPS.');return;}
+ if(!getItems().length){alert('Isi minimal satu item.');return;}
+ try{
+ const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:['0000ffe0-0000-1000-8000-00805f9b34fb','000018f0-0000-1000-8000-00805f9b34fb']});
+ const server=await d.gatt.connect();let target=null;
+ for(const service of await server.getPrimaryServices()){
+ const chars=await service.getCharacteristics();target=chars.find(c=>c.properties.write||c.properties.writeWithoutResponse);if(target)break;
+ }
+ if(!target)throw Error('Karakteristik tulis BLE tidak ditemukan');
+ const total=getItems().reduce((a,x)=>a+x.subtotal,0);
+ let text='JorTian Food\nSTRUK PEMBELIAN\nTanggal: '+document.getElementById('rdate').textContent+'\nPembeli: '+document.getElementById('rbuyer').textContent+'\n----------------\n'+getItems().map(x=>x.name+' x '+x.qty+' '+money(x.subtotal)).join('\n')+'
+----------------
+TOTAL '+money(total);
+ const raw=document.getElementById('paid').value;if(raw!=='')text+='\nBayar '+money(raw)+'\nKembali '+money(Math.max(0,Number(raw)-total));
+ text+='\n\n\n';const data=new Uint8Array([27,64,...new TextEncoder().encode(text)]);
+ for(let i=0;i<data.length;i+=20){const part=data.slice(i,i+20);if(target.properties.writeWithoutResponse)await target.writeValueWithoutResponse(part);else await target.writeValueWithResponse(part);await new Promise(r=>setTimeout(r,40));}
+ alert('Data dikirim. Periksa hasil cetak.');
+ }catch(e){alert('Koneksi/cetak gagal: '+e.message+'\nGunakan Kirim Gambar Struk sebagai cadangan.');}
+}
+const bt=document.createElement('button');bt.className='primary';bt.textContent='Cetak Bluetooth';bt.onclick=printBluetooth;document.querySelector('.no-print.actions').appendChild(bt);
+</script>
 </body>
 </html>
